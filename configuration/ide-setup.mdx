@@ -1,0 +1,64 @@
+---
+title: "IDE setup for IntelliJ IDEA and Eclipse"
+description: "Configure IntelliJ IDEA or Eclipse to run E-Commerce Spring Boot correctly, including the working directory needed for JSP view resolution."
+---
+
+Before you can run the application from your IDE, you need to ensure it is imported correctly and — in the case of IntelliJ IDEA — that the working directory is set to the right value. Without the correct working directory, Spring Boot cannot locate the JSP files inside `src/main/webapp/views/` and every page request will return a 404 error.
+
+<Note>
+  IntelliJ IDEA is the recommended IDE for this project. It provides first-class Spring Boot and Maven support and makes the working directory configuration straightforward.
+</Note>
+
+<Tabs>
+  <Tab title="IntelliJ IDEA">
+    The views are stored in `src/main/webapp/views`, but the embedded Tomcat server resolves that path relative to the process working directory. By default IntelliJ IDEA sets the working directory to the project root, which is one level above `JtProject`. Changing it to `$MODULE_WORKING_DIR$` makes Tomcat look inside the correct module directory.
+
+    <Steps>
+      <Step title="Open the Run/Debug Configurations dialog">
+        Click the configuration dropdown in the top-right toolbar (it usually shows the name of the last-run configuration) and select **Edit Configurations...**.
+      </Step>
+      <Step title="Select the application configuration">
+        In the left panel of the dialog, find and click on **JtSpringProjectApplication** under the **Spring Boot** section.
+      </Step>
+      <Step title="Set the working directory">
+        Locate the **Working directory** field. If it is not visible, click **Modify options** and enable **Working directory** from the list.
+
+        Replace whatever value is there with the macro:
+
+        ```
+        $MODULE_WORKING_DIR$
+        ```
+
+        This macro resolves to the root of the `JtProject` module at runtime, giving Tomcat access to `src/main/webapp`.
+      </Step>
+      <Step title="Apply and close">
+        Click **Apply**, then **OK**. Run the application. You should see the login page at `http://localhost:8080/`.
+      </Step>
+    </Steps>
+
+    <Tip>
+      If IntelliJ IDEA does not recognize the project as a Maven project (no Maven tool window, no dependency resolution), go to **File → Project Structure → Modules**, click the **+** button, and import the `JtProject/pom.xml` file as a Maven module. IntelliJ will download dependencies and wire up the Spring Boot run configuration automatically.
+    </Tip>
+  </Tab>
+  <Tab title="Eclipse">
+    Eclipse supports Spring Boot projects through the Spring Tools 4 (STS) plugin. Import the project as an existing Maven project so that Eclipse resolves all dependencies from `pom.xml`.
+
+    <Steps>
+      <Step title="Import the project as a Maven project">
+        Go to **File → Import → Maven → Existing Maven Projects**. Click **Next**, browse to the `JtProject` directory (the folder containing `pom.xml`), and click **Finish**. Eclipse will download all Maven dependencies.
+      </Step>
+      <Step title="Run the application">
+        In the **Package Explorer**, navigate to:
+
+        ```
+        src/main/java/com/jtspringproject/JtSpringProject/JtSpringProjectApplication.java
+        ```
+
+        Right-click the file and select **Run As → Spring Boot App**. Eclipse launches the embedded Tomcat server on port 8080.
+      </Step>
+      <Step title="Verify the application started">
+        Open `http://localhost:8080/` in a browser. If the login page appears, the setup is complete. If views are not found, confirm that Eclipse is running the project from inside the `JtProject` directory and not from the repository root.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>

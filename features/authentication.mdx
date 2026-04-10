@@ -1,0 +1,79 @@
+---
+title: "Authentication: admin and user login flows"
+description: "Role-based login flows in E-Commerce Spring Boot: separate admin and user login pages, default credentials, access rules, error handling, and logout."
+---
+
+The application maintains two completely separate authentication flows: one for store administrators at `/admin/login` and one for regular customers at `/login`. Each flow has its own login page, processing URL, success redirect, and logout endpoint. Spring Security enforces role-based access control so that admin routes are never reachable by ordinary users, and vice versa.
+
+## User registration and login
+
+Customers create an account before they can browse the store.
+
+<Steps>
+  <Step title="Open the registration page">
+    Navigate to `GET /register` to load the registration form.
+  </Step>
+  <Step title="Submit your details">
+    The form posts to `POST /newuserregister` with a `User` object bound via `@ModelAttribute`. The role is automatically set to `ROLE_NORMAL` — customers cannot self-assign admin rights.
+  </Step>
+  <Step title="Log in">
+    After registration succeeds you are redirected to the login page at `GET /login`. Submit your credentials; the form posts to `POST /userloginvalidate`. On success Spring Security redirects to `/`.
+  </Step>
+</Steps>
+
+<Note>
+  If the username you chose is already taken, registration is rejected and the page reloads with the message `"<username> is taken. Please choose a different username."` No account is created.
+</Note>
+
+## Admin login
+
+Administrators use a separate login page that is completely isolated from the user flow.
+
+<Steps>
+  <Step title="Open the admin login page">
+    Navigate to `GET /admin/login`.
+  </Step>
+  <Step title="Submit credentials">
+    The form posts to `POST /admin/loginvalidate`. On success, Spring Security redirects to `/admin/` (the admin dashboard).
+  </Step>
+</Steps>
+
+## Default credentials
+
+The `basedata.sql` seed file inserts the following accounts:
+
+| Role          | Username | Password | Role constant |
+|---------------|----------|----------|---------------|
+| Administrator | `admin`  | `123`    | `ROLE_ADMIN`  |
+| Customer      | `lisa`   | `765`    | `ROLE_NORMAL` |
+
+<Warning>
+  The passwords in `basedata.sql` are stored as plaintext for demo purposes only. At runtime, Spring Security encodes all passwords with BCrypt via `BCryptPasswordEncoder` before comparing them. Change these credentials before deploying to any non-local environment.
+</Warning>
+
+## Roles and access control
+
+Spring Security uses two filter chains, each scoped to a different path prefix:
+
+| Role          | Spring authority | Protected paths         |
+|---------------|-----------------|-------------------------|
+| `ROLE_ADMIN`  | `ADMIN`         | `/admin/**`             |
+| `ROLE_NORMAL` | `USER`          | `/**` (all user routes) |
+
+The paths `/login`, `/register`, and `/newuserregister` are publicly accessible without authentication.
+
+## Error handling
+
+Both login flows redirect to a URL with `?error=true` when credentials are invalid:
+
+- User login failure → `/login?error=true` — the page displays `"Please enter correct email and password"`
+- Admin login failure → `/admin/login?error=true` — the page displays `"Invalid username or password. Please try again."`
+
+## Logout
+
+| Account type | Logout URL          | Redirects to   |
+|--------------|---------------------|----------------|
+| Customer     | `GET /logout`       | `/login`       |
+| Admin        | `GET /admin/logout` | `/admin/login` |
+
+Both logout handlers delete the `JSESSIONID` cookie to fully invalidate the session.

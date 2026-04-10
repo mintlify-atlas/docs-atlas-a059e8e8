@@ -1,0 +1,75 @@
+---
+title: "Category management for product organization"
+description: "Add, rename, and delete product categories through the admin panel at /admin/categories. Includes default category list from the seed script."
+---
+
+Categories are the top-level way to organize products in the store. Every product must be assigned to a category when it is created. Admins manage categories from `/admin/categories` — a simple list page that lets you add new categories, rename existing ones, and delete ones that are no longer needed.
+
+<Tip>
+  Create all the categories you need before you start adding products. The product add/edit form only lets you choose from categories that already exist.
+</Tip>
+
+## Listing categories
+
+`GET /admin/categories` loads the current list of all categories. Each row shows the category name along with rename and delete controls.
+
+## Adding a category
+
+Submit the category creation form on the `/admin/categories` page. The form posts to:
+
+```
+POST /admin/categories
+```
+
+| Form parameter  | Description            |
+|-----------------|------------------------|
+| `categoryname`  | Name for the new category |
+
+On success the page reloads with the new category in the list.
+
+## Updating a category name
+
+Rename an existing category by sending:
+
+```
+GET /admin/categories/update?categoryid={id}&categoryname={name}
+```
+
+| Parameter      | Description                        |
+|----------------|------------------------------------|
+| `categoryid`   | Integer ID of the category to rename |
+| `categoryname` | New name for the category          |
+
+After the update you are redirected to `/admin/categories`.
+
+## Deleting a category
+
+```
+GET /admin/categories/delete?id={id}
+```
+
+| Parameter | Description                          |
+|-----------|--------------------------------------|
+| `id`      | Integer ID of the category to delete |
+
+You are redirected to `/admin/categories` after deletion.
+
+<Warning>
+  Deleting a category that has products associated with it will affect those products — their `category_id` reference will no longer point to a valid category. Remove or reassign those products before deleting the category.
+</Warning>
+
+## Default categories
+
+The `basedata.sql` seed file inserts the following categories when the database is first initialized:
+
+| ID | Name       |
+|----|------------|
+| 1  | Fruits     |
+| 2  | Vegetables |
+| 3  | Meat       |
+| 4  | Fish       |
+| 5  | Dairy      |
+| 6  | Bakery     |
+| 7  | Drinks     |
+| 8  | Sweets     |
+| 9  | Other      |

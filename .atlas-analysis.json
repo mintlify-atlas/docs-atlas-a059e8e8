@@ -1,0 +1,96 @@
+{
+  "projectType": "saas",
+  "projectName": "E-Commerce Spring Boot",
+  "projectDescription": "A full-stack Java e-commerce web application built with Spring Boot, Spring MVC, Hibernate, and MySQL, featuring role-based user authentication, product catalog management, category management, and a shopping cart.",
+  "theme": "almond",
+  "primaryColor": "#2D7D46",
+  "lightColor": "#E8F5ED",
+  "darkColor": "#1A4D2B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "project-structure"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/database",
+              "configuration/application-properties",
+              "configuration/ide-setup"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/authentication",
+              "features/product-management",
+              "features/category-management",
+              "features/user-management",
+              "features/shopping-cart"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/mvc-overview",
+              "architecture/data-layer",
+              "architecture/security"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/running-locally",
+              "deployment/base-data",
+              "deployment/ci-cd"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Role-based authentication (ROLE_ADMIN and ROLE_NORMAL) with Spring Security",
+    "Admin dashboard for managing products, categories, and customers",
+    "Product catalog with image, price, weight, quantity, and category support",
+    "Category management with full CRUD operations",
+    "Customer/user management with profile update support",
+    "Shopping cart functionality (in progress)",
+    "Hibernate/JPA auto schema generation (hbm2ddl.auto=update)",
+    "Spring MVC with JSP view templates",
+    "MySQL database with base seed data via SQL script",
+    "BCrypt password encoding for secure authentication"
+  ],
+  "publicApiSurface": [
+    "GET / — User home page with product listing",
+    "GET /login — User login page",
+    "POST /userloginvalidate — User login form submission",
+    "GET /register — User registration page",
+    "POST /newuserregister — Register new user",
+    "GET /user/products — Browse all products (user view)",
+    "GET /profileDisplay — View/edit current user profile",
+    "POST /updateuser — Update user profile",
+    "GET /admin/login — Admin login page",
+    "POST /admin/loginvalidate — Admin login form submission",
+    "GET /admin/ or /admin/Dashboard — Admin dashboard",
+    "GET /admin/products — List all products",
+    "GET /admin/products/add — Add product form",
+    "POST /admin/products/add — Submit new product",
+    "GET /admin/products/update/{id} — Edit product form",
+    "POST /admin/products/update/{id} — Submit product update",
+    "GET /admin/products/delete?id={id} — Delete a product",
+    "GET /admin/categories — List all categories",
+    "POST /admin/categories — Add new category",
+    "GET /admin/categories/delete?id={id} — Delete a category",
+    "GET /admin/categories/update — Update a category",
+    "GET /admin/customers — List all customers"
+  ]
+}

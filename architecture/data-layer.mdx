@@ -1,0 +1,177 @@
+---
+title: "Data layer: entities, DAOs, and repositories"
+description: "JPA entities, Hibernate SessionFactory DAOs, and Spring Data JPA repository used for database access in the E-Commerce Spring Boot application."
+---
+
+The application uses a three-tier data access approach. JPA entity classes define the object-to-table mapping. DAO classes (annotated `@Repository`) inject a Hibernate `SessionFactory` directly and own all session interactions, exposing typed methods for CRUD operations. A thin service layer (`@Service`) sits between controllers and DAOs, providing a clean API and handling cross-cutting concerns such as duplicate-username checks. Hibernate manages schema creation automatically based on the entity definitions.
+
+## JPA entities
+
+### User
+
+`User` is mapped to the `CUSTOMER` table. The `username` column has a unique constraint, which the application enforces at the database level and checks programmatically before inserting.
+
+```java
+@Entity(name="CUSTOMER")
+@Table
+public class User {
+
+    @Id
+    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    private int id;
+
+    @Column(unique = true)
+    private String username;
+
+    private String email;
+    private String password;
+    private String role;
+    private String address;
+}
+```
+
+### Product
+
+`Product` is mapped to the `PRODUCT` table. It holds a `@OneToOne` reference to `Category` (joined on `category_id`) and a `@ManyToOne` reference to `User` (joined on `customer_id`), which tracks which customer is associated with the product record.
+
+```java
+@Entity(name="PRODUCT")
+public class Product {
+
+    @Id
+    @Column(name = "product_id")
+    @GeneratedValue(strategy=GenerationType.AUTO)
+    private int id;
+
+    private String name;
+    private String image;
+
+    @OneToOne(cascade = CascadeType.ALL)
+    @JoinColumn(name = "category_id", referencedColumnName = "category_id")
+    private Category category;
+
+    private int quantity;
+    private int price;
+    private int weight;
+    private String description;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private User customer;
+}
+```
+
+<Note>
+  The `@OneToOne` between `Product` and `Category` means deleting a category cascades to any product referencing it (`CascadeType.ALL`). Consider this when managing categories through the admin panel.
+</Note>
+
+### Category
+
+`Category` is mapped to the `CATEGORY` table. It is the simplest entity: a surrogate key and a name.
+
+```java
+@Entity(name="CATEGORY")
+public class Category {
+
+    @Id
+    @Column(name = "category_id")
+    @GeneratedValue(strategy=GenerationType.AUTO)
+    private int id;
+
+    private String name;
+}
+```
+
+### Cart and CartProduct
+
+`Cart` and `CartProduct` models exist in the codebase to support the shopping cart feature. `CartProduct` uses a Spring Data JPA repository interface (`CartProductRepository extends JpaRepository`). These entities and their repository are currently in progress — the cart endpoints in `UserController` are commented out.
+
+## DAO layer
+
+Each DAO is annotated `@Repository` and injects a Hibernate `SessionFactory` from `HibernateConfiguration`. All mutating methods are annotated `@Transactional` so Hibernate manages the session and transaction boundaries automatically.
+
+### productDao
+
+| Method | Description |
+|---|---|
+| `getProducts()` | Runs `from PRODUCT` and returns all products |
+| `getProduct(int id)` | Loads a single product by primary key |
+| `addProduct(Product)` | Saves a new product entity |
+| `updateProduct(Product)` | Updates an existing product entity |
+| `deletProduct(int id)` | Loads by id and calls `session.delete()` |
+
+### userDao
+
+| Method | Description |
+|---|---|
+| `getAllUser()` | Runs `from CUSTOMER` and returns all users |
+| `saveUser(User)` | Calls `saveOrUpdate()` for insert or update |
+| `getUser(String, String)` | Fetches user by username and compares password |
+| `userExists(String)` | Returns `true` if a username is already taken |
+| `getUserByUsername(String)` | Returns a single `User` by username for Spring Security |
+
+### categoryDao
+
+| Method | Description |
+|---|---|
+| `getCategories()` | Runs `from CATEGORY` and returns all categories |
+| `getCategory(int id)` | Loads a single category by primary key |
+| `addCategory(String)` | Creates and saves a new `Category` |
+| `updateCategory(int, String)` | Fetches category by id, sets new name, and calls `update()` |
+| `deletCategory(int id)` | Loads by id and calls `session.delete()` |
+
+## Schema generation
+
+`HibernateConfiguration` reads Hibernate properties from `application.properties` and constructs a `LocalSessionFactoryBean`:
+
+```java
+hibernateProperties.put("hibernate.dialect", DIALECT);
+hibernateProperties.put("hibernate.show_sql", SHOW_SQL);
+hibernateProperties.put("hibernate.hbm2ddl.auto", HBM2DDL_AUTO);
+```
+
+With `hibernate.hbm2ddl.auto=update` (the default in this project), Hibernate compares the current entity model against the existing database schema on startup and applies any required `CREATE TABLE` or `ALTER TABLE` statements. You do not need to write or run schema scripts manually.
+
+```properties
+hibernate.hbm2ddl.auto=update
+```
+
+<Warning>
+  `hbm2ddl.auto=update` is convenient for development but does not drop columns or tables that no longer exist in the entity model. For production use, manage schema migrations with a dedicated tool such as Flyway or Liquibase.
+</Warning>
+
+## Database schema
+
+The three core tables Hibernate creates from the entity definitions:
+
+### CUSTOMER
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INT (PK, auto) | Generated with `IDENTITY` strategy |
+| `username` | VARCHAR | Unique constraint |
+| `email` | VARCHAR | — |
+| `password` | VARCHAR | BCrypt-encoded by Spring Security at login time |
+| `role` | VARCHAR | `ROLE_ADMIN` or `ROLE_NORMAL` |
+| `address` | VARCHAR | — |
+
+### PRODUCT
+
+| Column | Type | Notes |
+|---|---|---|
+| `product_id` | INT (PK, auto) | Generated with `AUTO` strategy |
+| `name` | VARCHAR | — |
+| `image` | VARCHAR | URL or path to product image |
+| `category_id` | INT (FK → CATEGORY) | `@OneToOne`, cascades all operations |
+| `quantity` | INT | — |
+| `price` | INT | — |
+| `weight` | INT | — |
+| `description` | VARCHAR | — |
+| `customer_id` | INT (FK → CUSTOMER) | `@ManyToOne`, nullable |
+
+### CATEGORY
+
+| Column | Type | Notes |
+|---|---|---|
+| `category_id` | INT (PK, auto) | Generated with `AUTO` strategy |
+| `name` | VARCHAR | — |

@@ -1,0 +1,165 @@
+---
+title: "Spring Security setup: roles and access rules"
+description: "Spring Security in E-Commerce Spring Boot: two filter chains, role-based route protection, BCrypt password encoding, and CSRF disabled by default."
+---
+
+The application uses Spring Security with two independent security filter chains, one for the admin panel and one for the user storefront. Each chain covers a different URL namespace, uses its own login page and processing URL, and requires a distinct role. Passwords are verified using BCrypt at authentication time. Any access violation redirects to a `/403` error page.
+
+<Warning>
+  CSRF protection is disabled in both filter chains (`http.csrf().disable()`). This simplifies development but means the application is vulnerable to cross-site request forgery attacks. Re-enable CSRF before deploying to any environment reachable from the public internet.
+</Warning>
+
+## Route access table
+
+| Path | Access |
+|---|---|
+| `/login` | Public |
+| `/register` | Public |
+| `/newuserregister` | Public |
+| `/test`, `/test2` | Public (development endpoints) |
+| `/admin/login` | Public |
+| `/admin/**` | `ROLE_ADMIN` only |
+| `/**` | `ROLE_NORMAL` (`USER`) only |
+
+## Admin security chain
+
+`AdminConfigurationAdapter` is annotated `@Order(1)`, so Spring evaluates it before the user chain. It applies only to requests matching `/admin/**`.
+
+```java
+@Configuration
+@Order(1)
+public static class AdminConfigurationAdapter {
+
+    @Bean
+    SecurityFilterChain adminFilterChain(HttpSecurity http) throws Exception {
+        http.antMatcher("/admin/**")
+               .authorizeHttpRequests(requests -> requests
+                 .requestMatchers(new AntPathRequestMatcher("/admin/login")).permitAll()
+                 .requestMatchers(new AntPathRequestMatcher("/admin/**")).hasRole("ADMIN")
+                )
+                .formLogin(login -> login
+                        .loginPage("/admin/login")
+                        .loginProcessingUrl("/admin/loginvalidate")
+                        .successHandler((request, response, authentication) -> {
+                            response.sendRedirect("/admin/");
+                        })
+                        .failureHandler((request, response, exception) -> {
+                            response.sendRedirect("/admin/login?error=true");
+                        }))
+                .logout(logout -> logout.logoutUrl("/admin/logout")
+                        .logoutSuccessUrl("/admin/login")
+                        .deleteCookies("JSESSIONID"))
+                .exceptionHandling(exception -> exception
+                        .accessDeniedPage("/403")
+                    );
+        http.csrf(csrf -> csrf.disable());
+        return http.build();
+    }
+}
+```
+
+Key behaviors:
+
+- `/admin/login` is explicitly permitted without authentication so the login page remains accessible.
+- All other `/admin/**` routes require the `ROLE_ADMIN` authority.
+- Successful login redirects to `/admin/` (the admin dashboard).
+- Failed login redirects to `/admin/login?error=true`, which `AdminController.adminlogin()` detects to display an error message.
+- Logout clears the `JSESSIONID` cookie and redirects to `/admin/login`.
+
+## User security chain
+
+`UserConfigurationAdapter` is annotated `@Order(2)` and covers all remaining requests (`/**`).
+
+```java
+@Configuration
+@Order(2)
+public static class UserConfigurationAdapter {
+
+    @Bean
+    SecurityFilterChain userFilterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(requests -> requests
+                .antMatchers("/login", "/register", "/newuserregister", "/test", "/test2").permitAll()
+                .antMatchers("/**").hasRole("USER"))
+                .formLogin(login -> login
+                        .loginPage("/login")
+                        .loginProcessingUrl("/userloginvalidate")
+                        .successHandler((request, response, authentication) -> {
+                            response.sendRedirect("/");
+                        })
+                        .failureHandler((request, response, exception) -> {
+                            response.sendRedirect("/login?error=true");
+                        }))
+                .logout(logout -> logout.logoutUrl("/logout")
+                        .logoutSuccessUrl("/login")
+                        .deleteCookies("JSESSIONID"))
+                .exceptionHandling(exception -> exception
+                        .accessDeniedPage("/403")
+                    );
+        http.csrf(csrf -> csrf.disable());
+        return http.build();
+    }
+}
+```
+
+Key behaviors:
+
+- The registration and login pages are public so new users can sign up without being authenticated first.
+- All other `/**` routes require `ROLE_USER` (mapped from `ROLE_NORMAL` — see below).
+- Successful login redirects to `/`, the storefront homepage.
+- Failed login redirects to `/login?error=true`, which `UserController.userlogin()` detects to show an error message.
+
+## Role mapping
+
+Users are stored in the `CUSTOMER` table with a `role` column that holds either `ROLE_ADMIN` or `ROLE_NORMAL`. Spring Security's `UserDetailsService` maps these database values to Spring Security role strings:
+
+```java
+@Bean
+UserDetailsService userDetailsService() {
+    return username -> {
+        User user = UserService.getUserByUsername(username);
+        if (user == null) {
+            throw new UsernameNotFoundException("User with username " + username + " not found.");
+        }
+        String role = user.getRole().equals("ROLE_ADMIN") ? "ADMIN" : "USER";
+
+        return org.springframework.security.core.userdetails.User
+                .withUsername(username)
+                .passwordEncoder(input -> passwordEncoder().encode(input))
+                .password(user.getPassword())
+                .roles(role)
+                .build();
+    };
+}
+```
+
+Spring Security's `.roles("ADMIN")` automatically prepends `ROLE_`, so the stored value `ROLE_ADMIN` maps to the Spring Security authority `ROLE_ADMIN` (matching `hasRole("ADMIN")`), and `ROLE_NORMAL` maps to `ROLE_USER` (matching `hasRole("USER")`).
+
+| Database `role` value | Spring Security authority | Used by chain |
+|---|---|---|
+| `ROLE_ADMIN` | `ROLE_ADMIN` | Admin chain (`hasRole("ADMIN")`) |
+| `ROLE_NORMAL` | `ROLE_USER` | User chain (`hasRole("USER")`) |
+
+<Note>
+  New users registered through `/newuserregister` are always assigned `ROLE_NORMAL` in `UserController.newUseRegister()`: `user.setRole("ROLE_NORMAL")`. Admin accounts must be created directly in the database.
+</Note>
+
+## Password encoding
+
+Passwords are encoded with `BCryptPasswordEncoder`:
+
+```java
+@Bean
+PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
+}
+```
+
+The `UserDetailsService` applies the encoder at authentication time via `.passwordEncoder(input -> passwordEncoder().encode(input))`. This instructs Spring Security to BCrypt-encode the supplied login password before comparing it to the stored value, so the stored value in the `CUSTOMER` table must already be a BCrypt hash for login to succeed.
+
+<Warning>
+  The `basedata.sql` seed script inserts plaintext passwords (`123` and `765`). These will not match a BCrypt-encoded comparison. After running the seed script, you must either update the stored passwords to their BCrypt equivalents directly in the database, or adjust the `UserDetailsService` to handle plaintext comparison during development. Accounts created through the registration form (`/register`) store the raw password as typed — no encoding is applied at registration time in the current implementation.
+</Warning>
+
+<Tip>
+  Use Spring Security's `BCryptPasswordEncoder.encode("yourpassword")` (or an online BCrypt generator) to produce a hash, then update the `password` column in the `CUSTOMER` table for your admin account.
+</Tip>

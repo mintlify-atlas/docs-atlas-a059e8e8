@@ -1,0 +1,86 @@
+---
+title: "Application properties reference"
+description: "Reference for application.properties in E-Commerce Spring Boot: server port, JSP view resolver, Hibernate dialect and DDL strategy, and DB connection."
+---
+
+`application.properties` is the central configuration file for the e-commerce application. It controls the embedded Tomcat server port, the JSP view resolver prefix and suffix, all Hibernate ORM settings, and the database connection details. Spring Boot and `HibernateConfiguration.java` both read from this file at startup using `@Value` injection.
+
+The file is located at `JtProject/src/main/resources/application.properties`.
+
+## Full file
+
+```properties
+# Server configuration
+server.port=8080
+spring.mvc.view.prefix=/views/
+spring.mvc.view.suffix=.jsp
+
+# Hibernate
+hibernate.dialect= org.hibernate.dialect.MySQL5Dialect
+hibernate.show_sql= true
+hibernate.hbm2ddl.auto= update
+
+spring.jpa.properties.hibernate.enable_lazy_load_no_trans=true
+
+db.driver= com.mysql.cj.jdbc.Driver
+db.url= jdbc:mysql://localhost:3306/ecommjava?createDatabaseIfNotExist=true
+db.username= root
+db.password=
+entitymanager.packagesToScan= com
+```
+
+## Server settings
+
+<ParamField path="server.port" type="number" default="8080">
+  The port on which the embedded Tomcat server listens. Change this if port 8080 is already in use on your machine.
+</ParamField>
+
+## View resolver settings
+
+<ParamField path="spring.mvc.view.prefix" type="string" default="/views/">
+  The directory prefix Spring MVC prepends to every logical view name when resolving JSP files. Views must be placed under `src/main/webapp/views/`.
+</ParamField>
+
+<ParamField path="spring.mvc.view.suffix" type="string" default=".jsp">
+  The file extension Spring MVC appends to every logical view name. Together with the prefix, a controller returning `"adminlogin"` resolves to `/views/adminlogin.jsp`.
+</ParamField>
+
+## Hibernate settings
+
+<ParamField path="hibernate.dialect" type="string" default="org.hibernate.dialect.MySQL5Dialect">
+  The SQL dialect Hibernate uses to generate database-specific SQL. The value `MySQL5Dialect` is compatible with MySQL 5.x, MariaDB, and MySQL 8.x for most queries.
+</ParamField>
+
+<ParamField path="hibernate.show_sql" type="boolean" default="true">
+  When `true`, Hibernate prints every SQL statement it executes to standard output. Useful for debugging; set to `false` to reduce log noise in production.
+</ParamField>
+
+<ParamField path="hibernate.hbm2ddl.auto" type="string" default="update">
+  Controls how Hibernate manages the database schema on startup. `update` adds any missing tables and columns without dropping existing data. Other valid values are `validate`, `create`, `create-drop`, and `none`.
+</ParamField>
+
+<ParamField path="spring.jpa.properties.hibernate.enable_lazy_load_no_trans" type="boolean" default="true">
+  Allows Hibernate to load lazy-loaded associations outside an active transaction. This prevents `LazyInitializationException` errors when entities are accessed after the session is closed, which is common in Spring MVC controllers that return entities directly to JSP views.
+</ParamField>
+
+## Database connection settings
+
+<ParamField path="db.driver" type="string" default="com.mysql.cj.jdbc.Driver">
+  The fully-qualified class name of the JDBC driver. This value is injected into `HibernateConfiguration.java` via `@Value("${db.driver}")` and passed to `DriverManagerDataSource`.
+</ParamField>
+
+<ParamField path="db.url" type="string" required>
+  The JDBC connection URL for your MySQL or MariaDB database. The `createDatabaseIfNotExist=true` query parameter causes the connector to create the schema automatically on first connection.
+</ParamField>
+
+<ParamField path="db.username" type="string" default="root">
+  The MySQL username the application authenticates with.
+</ParamField>
+
+<ParamField path="db.password" type="string">
+  The password for the database user. Empty by default; fill in the value for any user that requires a password.
+</ParamField>
+
+<ParamField path="entitymanager.packagesToScan" type="string" default="com">
+  The base package Hibernate scans for `@Entity` classes. The value `com` covers the entire `com.jtspringproject` package tree, so all entity classes are discovered automatically.
+</ParamField>

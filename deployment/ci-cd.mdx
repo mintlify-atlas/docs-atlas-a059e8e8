@@ -1,0 +1,157 @@
+---
+title: "CI/CD pipeline with Jenkins"
+description: "Jenkins pipeline and GitHub Actions workflow for E-Commerce Spring Boot: Checkout, Build, Test, and Deploy stages with manual Maven wrapper commands."
+---
+
+The repository ships with a `jenkins file` at the project root that defines a declarative Jenkins pipeline. The pipeline automates the four core phases of a software delivery workflow: source checkout, Maven build, test execution, and deployment. A separate GitHub Actions workflow handles pull-request labeling. Together, these two automation files cover both the CI/CD pipeline and lightweight repository maintenance.
+
+## Jenkins pipeline
+
+The `jenkins file` uses the Jenkins declarative pipeline syntax. The full file is reproduced below.
+
+```groovy
+pipeline {
+    agent any
+
+    environment {
+        // Define any environment variables here
+        PROJECT_NAME = "E-commerce-project-springBoot"
+        GITHUB_REPO_URL = "https://github.com/jaygajera17/E-commerce-project-springBoot.git"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // Checkout the code from the GitHub repository
+                git url: "${GITHUB_REPO_URL}", branch: 'main'
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                // Build the project using Maven
+                sh 'mvn clean package'
+            }
+        }
+        
+        stage('Test') {
+            steps {
+                // Run the tests
+                sh 'mvn test'
+            }
+        }
+        
+        stage('Deploy') {
+            steps {
+                // Deploy the application (this can be customized as per your deployment process)
+                // For example, copying the built JAR file to a specific location, or deploying to a cloud service
+                sh '''
+                echo "Deploying application..."
+                # Example command: copying the built JAR file to a remote server
+                # scp target/*.jar user@remote-server:/path/to/deployment/directory
+                '''
+            }
+        }
+    }
+    
+    post {
+        always {
+            // Actions to perform at the end of the pipeline
+            // For example, cleaning up workspace, sending notifications, etc.
+            cleanWs()
+        }
+        success {
+            // Actions to perform if the pipeline succeeds
+            echo 'Pipeline succeeded!'
+        }
+        failure {
+            // Actions to perform if the pipeline fails
+            echo 'Pipeline failed!'
+        }
+    }
+}
+```
+
+### Pipeline stages
+
+**Checkout** — Clones the `main` branch from the GitHub repository URL stored in the `GITHUB_REPO_URL` environment variable. Running this stage first ensures the workspace always reflects the latest committed code.
+
+**Build** — Runs `mvn clean package`, which compiles the source, runs unit tests as part of the Maven lifecycle, and packages the application as a JAR under `JtProject/target/`.
+
+**Test** — Runs `mvn test` explicitly as a separate stage so test results are reported independently and a test failure can be distinguished from a compilation failure in the Jenkins UI.
+
+**Deploy** — A placeholder stage that echoes a deployment message. The commented-out `scp` command shows the intended pattern: copy the built JAR from `target/*.jar` to a remote server. Adapt this stage to your target environment (remote SSH, Kubernetes, a cloud PaaS, etc.).
+
+### Post-pipeline actions
+
+The `post` block runs regardless of pipeline outcome:
+
+| Condition | Action |
+|---|---|
+| `always` | `cleanWs()` — removes all workspace files to keep the Jenkins agent clean |
+| `success` | Prints `Pipeline succeeded!` to the build log |
+| `failure` | Prints `Pipeline failed!` to the build log |
+
+## GitHub Actions workflow
+
+The `.github/workflows/label.yml` workflow handles automated pull-request labeling using the `actions/labeler` action. It is not part of the build pipeline — it is a repository maintenance tool.
+
+```yaml
+name: Labeler
+on: [pull_request_target]
+
+jobs:
+  label:
+
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+    - uses: actions/labeler@v5.0.0
+      with:
+        repo-token: "${{ secrets.GITHUB_TOKEN }}"
+```
+
+When a pull request is opened or updated, this workflow reads path rules from `.github/labeler.yml` (not present in the repository by default — add one to enable label assignment) and applies matching labels to the PR automatically.
+
+## Manual builds with the Maven wrapper
+
+You can reproduce the same steps Jenkins runs locally using the Maven wrapper. Run all commands from the `JtProject` directory.
+
+```bash
+# Clean build and package
+./mvnw clean package
+
+# Run tests only
+./mvnw test
+
+# Start the application
+./mvnw spring-boot:run
+```
+
+<Note>
+  The build system is configured by `JtProject/pom.xml`. The Spring Boot Maven Plugin is declared in the `<build>` section and handles both packaging and the `spring-boot:run` goal. The plugin inherits its version from the Spring Boot parent POM (`2.6.4`).
+
+  ```xml
+  <build>
+      <plugins>
+          <plugin>
+              <groupId>org.springframework.boot</groupId>
+              <artifactId>spring-boot-maven-plugin</artifactId>
+          </plugin>
+      </plugins>
+  </build>
+  ```
+</Note>
+
+## Customizing the Deploy stage
+
+The `Deploy` stage in the Jenkinsfile is intentionally left as a starting point. Common ways to extend it:
+
+- **Remote server via SCP/SSH** — Uncomment and configure the `scp` line to copy the JAR and an `ssh` command to restart the service.
+- **Docker** — Add a `docker build` and `docker push` step after `mvn clean package`, then pull and restart the container on the target host.
+- **Cloud platforms** — Use provider-specific CLI tools (e.g., `aws elasticbeanstalk`, `gcloud app deploy`, or `az webapp deploy`) in the `sh` block.
+
+Credentials for remote servers or cloud providers should be stored as Jenkins credentials and injected via the `withCredentials` directive rather than hardcoded in the Jenkinsfile.

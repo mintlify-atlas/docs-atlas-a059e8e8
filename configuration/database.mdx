@@ -1,0 +1,65 @@
+---
+title: "Configure MySQL for E-Commerce Spring Boot"
+description: "Configure the MySQL or MariaDB connection by setting db.url, db.username, and db.password in application.properties for the e-commerce app."
+---
+
+The e-commerce application uses MySQL or MariaDB as its database. All connection settings are configured in a single file: `JtProject/src/main/resources/application.properties`. Hibernate reads these properties at startup and uses them to open a connection through `HibernateConfiguration.java`.
+
+## Connection properties
+
+Set the following three properties to point the application at your database:
+
+```properties
+db.url= jdbc:mysql://localhost:3306/ecommjava?createDatabaseIfNotExist=true
+db.username= root
+db.password=
+```
+
+<ParamField path="db.url" type="string" required>
+  The JDBC connection URL for your MySQL or MariaDB instance. The `createDatabaseIfNotExist=true` parameter instructs the MySQL connector to create the `ecommjava` schema automatically if it does not already exist.
+</ParamField>
+
+<ParamField path="db.username" type="string" required>
+  The MySQL user the application connects as. Defaults to `root` in the repository, but you should use a dedicated user in any shared or production environment.
+</ParamField>
+
+<ParamField path="db.password" type="string">
+  The password for the database user. Leave empty only if the user has no password set (for example, a local development user).
+</ParamField>
+
+## URL format
+
+```
+jdbc:mysql://[host]:[port]/ecommjava?createDatabaseIfNotExist=true
+```
+
+Replace `[host]` and `[port]` with the IP address or hostname and port of your MySQL server. For a local instance the defaults are `localhost` and `3306`.
+
+<Warning>
+  Do not use the `root` MySQL user in production. Create a dedicated database user, grant it only the permissions it needs on the `ecommjava` schema, and set a strong password. Storing root credentials in a properties file that may be committed to version control is a security risk.
+</Warning>
+
+## Schema creation
+
+The property `hibernate.hbm2ddl.auto=update` is set in the same file. This tells Hibernate to compare the entity model against the existing database schema on every startup and apply any missing tables or columns automatically. You do not need to run any `CREATE TABLE` statements by hand on first run — the schema is created for you.
+
+## Driver compatibility
+
+The connector version in `pom.xml` is pinned to `8.0.33`:
+
+```xml
+<dependency>
+    <groupId>mysql</groupId>
+    <artifactId>mysql-connector-java</artifactId>
+    <version>8.0.33</version>
+</dependency>
+```
+
+If you see the error below at startup, the connector version does not match your MySQL server version:
+
+```
+java.lang.IllegalArgumentException: Could not resolve placeholder 'db.driver'
+  in value "${db.driver}"
+```
+
+Update the `<version>` tag in `pom.xml` to a connector version that is compatible with your MySQL server, then reload the Maven project in your IDE.

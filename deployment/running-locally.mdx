@@ -1,0 +1,101 @@
+---
+title: "Run E-Commerce Spring Boot locally"
+description: "Build and run the E-Commerce Spring Boot application locally using the Maven wrapper. Requires Java 11, MySQL, and a working database configuration."
+---
+
+Running the application locally requires a JDK, a running MySQL or MariaDB instance, and either Maven installed globally or the Maven wrapper (`mvnw`) bundled in the repository. The steps below walk you through cloning the project, connecting it to your database, loading seed data, and starting the server.
+
+## Prerequisites
+
+| Requirement | Version / Notes |
+|---|---|
+| Java (JDK) | 11 |
+| MySQL or MariaDB | Any recent version |
+| Maven | 3.6+ — or use the included `mvnw` wrapper, no install required |
+| IDE (optional) | IntelliJ IDEA or Eclipse |
+
+## Run the application
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/jaygajera17/E-commerce-project-springBoot.git
+    ```
+  </Step>
+
+  <Step title="Navigate to the project directory">
+    All Maven commands must be run from inside `JtProject`, which contains `pom.xml`.
+
+    ```bash
+    cd E-commerce-project-springBoot/JtProject
+    ```
+  </Step>
+
+  <Step title="Configure database credentials">
+    Open `src/main/resources/application.properties` and set the following properties to match your local MySQL or MariaDB instance:
+
+    ```properties
+    db.url=jdbc:mysql://localhost:3306/ecommjava?createDatabaseIfNotExist=true
+    db.username=your_username
+    db.password=your_password
+    ```
+
+    Use a dedicated database user rather than `root`, and make sure that user has `CREATE`, `ALTER`, `INSERT`, `UPDATE`, `DELETE`, and `SELECT` privileges on the `ecommjava` database.
+  </Step>
+
+  <Step title="Seed the database">
+    Run the `basedata.sql` script to create the `ecommjava` database, its tables, and default categories and users. See the [seed the database](/deployment/base-data) page for full instructions and a reference of every table created.
+  </Step>
+
+  <Step title="Start the application">
+    Use the Maven wrapper to build and start the embedded Tomcat server:
+
+    <CodeGroup>
+
+    ```bash Linux / macOS
+    ./mvnw spring-boot:run
+    ```
+
+    ```bash Windows
+    mvnw.cmd spring-boot:run
+    ```
+
+    </CodeGroup>
+
+    Maven will download dependencies on the first run. Subsequent starts are faster because the local repository is cached.
+  </Step>
+
+  <Step title="Open the application">
+    Navigate to `http://localhost:8080/` in your browser. You should see the login page. Use one of the default accounts seeded by `basedata.sql`:
+
+    | Username | Password | Role |
+    |---|---|---|
+    | `admin` | `123` | Admin |
+    | `lisa` | `765` | Normal user |
+  </Step>
+</Steps>
+
+<Note>
+  If JSP views are not rendering (blank pages or 404 on `.jsp` resources), your IDE's working directory is likely set to the repository root instead of the `JtProject` module directory. Follow the [IDE setup guide](/configuration/ide-setup) to configure the `$MODULE_WORKING_DIR$` macro in IntelliJ IDEA, or the equivalent setting in Eclipse.
+</Note>
+
+## Key application URLs
+
+After the application starts, the following endpoints are available:
+
+| URL | Description |
+|---|---|
+| `http://localhost:8080/` | Home / login page |
+| `http://localhost:8080/register` | New customer registration |
+| `http://localhost:8080/admin/Dashboard` | Admin dashboard |
+| `http://localhost:8080/admin/products` | Product management |
+| `http://localhost:8080/admin/categories` | Category management |
+| `http://localhost:8080/admin/customers` | Customer management |
+
+<Tip>
+  If you maintain multiple Spring profiles (e.g., `dev` and `prod`), you can activate a specific one at startup without modifying `application.properties`:
+
+  ```bash
+  ./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.profiles.active=dev"
+  ```
+</Tip>

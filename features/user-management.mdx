@@ -1,0 +1,84 @@
+---
+title: "User registration and profile management"
+description: "Customer registration, profile updates, and admin customer view in E-Commerce Spring Boot. Covers the User entity fields and uniqueness enforcement."
+---
+
+Every customer in the store has an account that tracks their identity, contact details, and delivery address. The account lifecycle starts at the public registration page, continues through login, and allows the customer to update their profile at any time. Admins have a separate view to inspect all registered customers without being able to impersonate them.
+
+## Registration
+
+New customers register through the public registration form.
+
+<Steps>
+  <Step title="Open the registration page">
+    Navigate to `GET /register`. No authentication is required.
+  </Step>
+  <Step title="Complete the form and submit">
+    Fill in your details and submit. The form posts to `POST /newuserregister` with the fields bound to a `User` object via `@ModelAttribute`.
+
+    | Field      | Description                          |
+    |------------|--------------------------------------|
+    | `username` | Unique login identifier              |
+    | `email`    | Contact email address                |
+    | `password` | Account password                     |
+    | `address`  | Delivery address                     |
+
+    The `role` field is automatically set to `ROLE_NORMAL` — customers cannot register as admins.
+  </Step>
+  <Step title="Log in">
+    On successful registration you are redirected to the login page (`/login`).
+  </Step>
+</Steps>
+
+<Note>
+  If the username is already taken, the registration page reloads with the message `"<username> is taken. Please choose a different username."` No account is created and no data is persisted.
+</Note>
+
+## User entity fields
+
+| Field      | Java type | DB column  | Constraint |
+|------------|-----------|------------|------------|
+| `id`       | `int`     | `id`       | Auto-generated primary key |
+| `username` | `String`  | `username` | Unique     |
+| `email`    | `String`  | `email`    | —          |
+| `password` | `String`  | `password` | —          |
+| `role`     | `String`  | `role`     | `ROLE_ADMIN` or `ROLE_NORMAL` |
+| `address`  | `String`  | `address`  | —          |
+
+## Profile display and update (customer)
+
+A logged-in customer can view and edit their own profile.
+
+<Steps>
+  <Step title="View your profile">
+    Navigate to `GET /profileDisplay`. The page shows the current values for username, email, password, and address as loaded from the database for the authenticated user.
+  </Step>
+  <Step title="Save changes">
+    Edit any field and submit. The form posts to `POST /updateuser` with the following parameters:
+
+    | Parameter  | Description              |
+    |------------|--------------------------|
+    | `userid`   | Internal user ID         |
+    | `username` | Updated username         |
+    | `email`    | Updated email address    |
+    | `password` | Updated password         |
+    | `address`  | Updated delivery address |
+  </Step>
+</Steps>
+
+## Admin profile update
+
+Admins have an equivalent profile page under the admin section.
+
+- View: `GET /admin/profileDisplay`
+- Save: `POST /admin/updateuser` (same parameters as the customer update form)
+
+After saving, the admin's active Spring Security session is refreshed to reflect the new username so they are not immediately logged out.
+
+## Admin view of all customers
+
+<Note>
+  Admins can see a full list of all registered customer accounts by navigating to `GET /admin/customers`. This page is only accessible to users with the `ROLE_ADMIN` role.
+</Note>
+
+The customer list is rendered from `GET /admin/customers`, which calls `userService.getUsers()` and passes the results to the `displayCustomers` view.

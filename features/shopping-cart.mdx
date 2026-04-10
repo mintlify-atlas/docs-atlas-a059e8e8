@@ -1,0 +1,122 @@
+---
+title: "Shopping cart: current status and data model"
+description: "Shopping cart status in E-Commerce Spring Boot: Cart, CartProduct, and CartProductId entities are defined but cart controller endpoints are not wired."
+---
+
+The shopping cart feature is in active development. The data models that underpin cart functionality — `Cart`, `CartProduct`, and `CartProductId` — are defined and mapped to database entities, but the controller-layer endpoints that would let customers add items, view their cart, and check out are not yet fully wired up. This page describes what is currently in place and what is still pending.
+
+<Warning>
+  Cart endpoints are not fully implemented. The product-to-cart association and checkout flow do not yet work end-to-end. Do not rely on cart functionality in a production deployment.
+</Warning>
+
+## Current controller status
+
+One cart-related endpoint exists in `UserController`:
+
+| Method | URL    | Status       | Description                            |
+|--------|--------|--------------|----------------------------------------|
+| `GET`  | `/buy` | Returns view | Renders the `buy` template but does not process any cart data |
+
+The `getCartDetail` endpoint that would list a user's cart contents is commented out in the source:
+
+```java
+//  @GetMapping("carts")
+//  public ModelAndView getCartDetail()
+//  {
+//      ModelAndView mv= new ModelAndView();
+//      List<Cart>carts = cartService.getCarts();
+//  }
+```
+
+## Data models
+
+The cart domain is represented by three classes.
+
+### Cart
+
+`Cart` represents a single shopping session tied to a customer. The many-to-many product association is currently commented out pending full implementation.
+
+```java
+@Entity(name="CART")
+public class Cart {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private int id;
+
+    @ManyToOne
+    @JoinColumn(name="customer_id")
+    private User customer;
+}
+```
+
+| Field      | Type   | Description                          |
+|------------|--------|--------------------------------------|
+| `id`       | `int`  | Auto-generated primary key           |
+| `customer` | `User` | The customer who owns this cart      |
+
+### CartProduct
+
+`CartProduct` is the join entity between `Cart` and `Product`. It uses a composite key (`CartProductId`) consisting of the cart ID and the product ID.
+
+```java
+@Entity
+@Table(name = "CART_PRODUCT")
+public class CartProduct {
+
+    @EmbeddedId
+    private CartProductId id;
+
+    @ManyToOne
+    @MapsId("cartId")
+    @JoinColumn(name = "cart_id")
+    private Cart cart;
+
+    @ManyToOne
+    @MapsId("productId")
+    @JoinColumn(name = "product_id")
+    private Product product;
+}
+```
+
+| Field     | Type            | Description                        |
+|-----------|-----------------|------------------------------------|
+| `id`      | `CartProductId` | Composite key (cart ID + product ID) |
+| `cart`    | `Cart`          | The cart this line item belongs to |
+| `product` | `Product`       | The product in the cart            |
+
+### CartProductId
+
+`CartProductId` is an `@Embeddable` composite key used by `CartProduct`.
+
+```java
+@Embeddable
+public class CartProductId implements Serializable {
+
+    @Column(name = "cart_id")
+    private Integer cartId;
+
+    @Column(name = "product_id")
+    private Integer productId;
+}
+```
+
+| Field       | Type      | Description                  |
+|-------------|-----------|------------------------------|
+| `cartId`    | `Integer` | Foreign key to `CART`        |
+| `productId` | `Integer` | Foreign key to `PRODUCT`     |
+
+## What is available now
+
+<CardGroup cols={2}>
+  <Card title="Data models defined" icon="database">
+    `Cart`, `CartProduct`, and `CartProductId` entities are mapped and can be persisted via JPA.
+  </Card>
+  <Card title="/buy endpoint" icon="shopping-cart">
+    `GET /buy` returns the `buy` view, giving a placeholder page for the checkout flow.
+  </Card>
+</CardGroup>
+
+<Note>
+  For the latest development progress on cart functionality, check the repository directly at [github.com/jaygajera17/E-commerce-project-springBoot](https://github.com/jaygajera17/E-commerce-project-springBoot).
+</Note>

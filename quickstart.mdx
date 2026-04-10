@@ -1,80 +1,87 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with E-Commerce Spring Boot"
+description: "Clone, configure MySQL, seed base data, set the IDE working directory, and start the e-commerce Spring Boot app on port 8080 in five steps."
 ---
 
-## Get started in three steps
+This guide walks you through setting up the E-Commerce Spring Boot application on your local machine. The application uses Spring Boot, Spring Security, Hibernate, and MySQL, and serves JSP views on port 8080.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Clone the repository">
+    Clone the project from GitHub and navigate into the Spring Boot module directory:
 
-### Step 1: Set up your local environment
+    ```bash
+    git clone https://github.com/jaygajera17/E-commerce-project-springBoot.git
+    cd E-commerce-project-springBoot/JtProject
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Configure the database">
+    Open `src/main/resources/application.properties` and update the three database properties to match your MySQL or MariaDB instance:
 
-### Step 2: Deploy your changes
+    ```properties
+    db.url= jdbc:mysql://localhost:3306/ecommjava?createDatabaseIfNotExist=true
+    db.username= root
+    db.password=
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Replace `localhost:3306` with the IP address and port of your database server if it is not running locally. Use a dedicated database user instead of `root` where possible, and ensure that user has the necessary permissions on the `ecommjava` schema.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    <Warning>
+      If you see `java.lang.IllegalArgumentException: Could not resolve placeholder 'db.driver'`, check that the `mysql-connector-java` version in `pom.xml` matches your installed MySQL version, then reload the Maven project.
+    </Warning>
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Seed the database">
+    After the application creates the schema on first run (Hibernate is configured with `hbm2ddl.auto=update`), populate it with base data by running the bundled SQL script against your database:
 
-### Step 3: Go live
+    ```bash
+    mysql -u root -p ecommjava < basedata.sql
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    Run this command from the `JtProject/` directory, where `basedata.sql` is located. The script inserts an admin user and sample categories and products so the application is usable immediately after startup.
+  </Step>
 
-## Next steps
+  <Step title="Configure the IDE working directory">
+    Spring Boot does not automatically resolve JSP views under `src/main/webapp/views/` unless the working directory is set correctly. This step is required in IntelliJ IDEA:
 
-Now that you have your docs running, explore these key features:
+    1. Open **Run > Edit Configurations** in the top toolbar.
+    2. Select the **JtSpringProjectApplication** run configuration.
+    3. Click **Modify Options** and enable **Working directory** if it is not already visible.
+    4. Set the **Working directory** field to the `$MODULE_WORKING_DIR$` macro.
+    5. Click **Apply**, then **OK**.
 
-<CardGroup cols={2}>
+    Eclipse users should verify that the working directory points to the `JtProject` module root.
+  </Step>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Step title="Run the application">
+    Start the application by running the `main` method in `JtSpringProjectApplication.java`, either through your IDE's run button or via Maven:
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ```bash
+    ./mvnw spring-boot:run
+    ```
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    The embedded Tomcat server starts on port 8080. Open your browser and navigate to `http://localhost:8080/` to verify the application is running.
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    Once started, the following URLs are available:
 
-</CardGroup>
+    | URL | Description |
+    |-----|-------------|
+    | `/` | Storefront home page |
+    | `/login` | Customer login |
+    | `/register` | New customer registration |
+    | `/admin/login` | Admin login |
+    | `/admin/Dashboard` | Admin dashboard |
+    | `/admin/products` | Product management |
+    | `/admin/customers` | Customer management |
+    | `/admin/categories` | Category management |
+  </Step>
+</Steps>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  If you ran `basedata.sql`, you can sign in immediately using the following credentials:
+
+  - **Admin** — username: `admin`, password: `123`
+  - **Customer** — username: `lisa`, password: `765`
+
+  These are seeded accounts for local development only. Change or remove them before deploying to any shared environment.
 </Note>

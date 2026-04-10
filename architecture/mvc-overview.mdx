@@ -1,0 +1,123 @@
+---
+title: "Spring MVC request-response flow explained"
+description: "How E-Commerce Spring Boot processes HTTP requests through controllers, service classes, DAOs, and JSP views using the Spring MVC pattern."
+---
+
+The application follows the classic Spring MVC pattern: every HTTP request passes through Spring's `DispatcherServlet`, which routes it to a controller method. The controller delegates business logic to a service class, the service calls a DAO to read or write the database, and the result is bundled into a `ModelAndView` object that Spring resolves to a JSP view for rendering.
+
+## Request flow
+
+<Steps>
+  <Step title="HTTP request arrives">
+    The browser sends a request — for example, `GET /admin/products`. Spring's `DispatcherServlet` receives it and consults the handler mapping to find the right controller method.
+  </Step>
+  <Step title="Controller method is invoked">
+    `AdminController.getproduct()` is called. The controller does not contain any data-access logic; it delegates immediately to the service layer.
+  </Step>
+  <Step title="Service delegates to DAO">
+    `productService.getProducts()` calls `productDao.getProducts()`, which opens a Hibernate session and runs the HQL query `from PRODUCT`.
+  </Step>
+  <Step title="Database returns data">
+    Hibernate maps each row in the `PRODUCT` table to a `Product` entity and returns a `List<Product>` up the call chain to the controller.
+  </Step>
+  <Step title="Controller builds ModelAndView">
+    The controller wraps the list in a `ModelAndView`, naming the view and attaching the data as a model attribute.
+  </Step>
+  <Step title="View is resolved and rendered">
+    Spring MVC resolves the logical view name `"products"` to `/views/products.jsp` and renders it with the model data injected as JSTL variables.
+  </Step>
+  <Step title="HTTP response is returned">
+    The rendered HTML is sent back to the browser as the HTTP response.
+  </Step>
+</Steps>
+
+## Worked example: GET /admin/products
+
+The `getproduct()` method in `AdminController` is the clearest illustration of the full flow:
+
+```java
+@GetMapping("products")
+public ModelAndView getproduct() {
+    ModelAndView mView = new ModelAndView("products");
+
+    List<Product> products = this.productService.getProducts();
+
+    if (products.isEmpty()) {
+        mView.addObject("msg", "No products are available");
+    } else {
+        mView.addObject("products", products);
+    }
+    return mView;
+}
+```
+
+The controller:
+
+1. Creates a `ModelAndView` with the logical view name `"products"`.
+2. Calls `productService.getProducts()`, which forwards to `productDao.getProducts()`.
+3. Conditionally adds either the product list or an empty-state message to the model.
+4. Returns the `ModelAndView` to Spring's `DispatcherServlet`.
+
+`productService` is a thin delegation layer:
+
+```java
+public List<Product> getProducts() {
+    return this.productDao.getProducts();
+}
+```
+
+`productDao` executes the HQL query against Hibernate's current session:
+
+```java
+@Transactional
+public List<Product> getProducts() {
+    return this.sessionFactory.getCurrentSession().createQuery("from PRODUCT").list();
+}
+```
+
+## View resolution
+
+Spring resolves a logical view name to a physical JSP file using two properties in `application.properties`:
+
+```properties
+spring.mvc.view.prefix=/views/
+spring.mvc.view.suffix=.jsp
+```
+
+The view name `"products"` therefore resolves to `/views/products.jsp`. The model attributes (`products` or `msg`) are available in that JSP as JSTL expression-language variables.
+
+<Note>
+  All JSP files live under `JtProject/src/main/webapp/views/`. The `spring.mvc.view.prefix` is an in-app path, not a filesystem path relative to the project root.
+</Note>
+
+## JSP views in the application
+
+| View name | Resolved path | What it displays |
+|---|---|---|
+| `index` | `/views/index.jsp` | User storefront homepage with product listing |
+| `userLogin` | `/views/userLogin.jsp` | User login form |
+| `register` | `/views/register.jsp` | New user registration form |
+| `adminlogin` | `/views/adminlogin.jsp` | Admin login form |
+| `adminHome` | `/views/adminHome.jsp` | Admin dashboard landing page |
+| `products` | `/views/products.jsp` | Admin product list |
+| `productsAdd` | `/views/productsAdd.jsp` | Admin add-product form |
+| `productsUpdate` | `/views/productsUpdate.jsp` | Admin edit-product form |
+| `categories` | `/views/categories.jsp` | Admin category list with add/update/delete |
+| `displayCustomers` | `/views/displayCustomers.jsp` | Admin customer list |
+| `uproduct` | `/views/uproduct.jsp` | User-facing product browsing page |
+| `updateProfile` | `/views/updateProfile.jsp` | Profile edit form (shared by admin and user) |
+| `cartproduct` | `/views/cartproduct.jsp` | Shopping cart product listing (in progress) |
+
+## Layer responsibilities
+
+<CardGroup cols={3}>
+  <Card title="Controller" icon="arrow-right-to-bracket">
+    Handles HTTP routing, reads request parameters, builds the `ModelAndView`, and delegates all business logic to services. Never accesses the database directly.
+  </Card>
+  <Card title="Service" icon="gears">
+    Orchestrates business rules and acts as the single point of entry for domain operations. Translates between controller needs and DAO capabilities.
+  </Card>
+  <Card title="DAO" icon="database">
+    Owns all Hibernate session interactions. Annotated with `@Transactional` to manage session lifecycle. Returns JPA entity objects to the service.
+  </Card>
+</CardGroup>

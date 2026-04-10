@@ -1,0 +1,67 @@
+---
+title: "E-Commerce Spring Boot: Java web store starter"
+description: "Full-stack Java e-commerce app built with Spring Boot, Hibernate, and MySQL. Includes role-based auth, product catalog, and an admin dashboard."
+---
+
+E-Commerce Spring Boot is a beginner-friendly, full-stack Java web application that provides a working foundation for building online stores. It combines Spring Boot, Spring MVC, Hibernate ORM, and MySQL to deliver a complete e-commerce workflow — from customer registration and product browsing to admin-controlled inventory management.
+
+The project is designed as a learning reference and starter template, demonstrating how Spring MVC controllers, JPA entities, service classes, and JSP views fit together in a real application.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Clone the repo, configure MySQL, and have the store running in minutes
+  </Card>
+  <Card title="Project structure" icon="folder-tree" href="/project-structure">
+    Understand how controllers, services, DAOs, and views are organized
+  </Card>
+  <Card title="Database setup" icon="database" href="/configuration/database">
+    Configure your MySQL connection and seed the database with base data
+  </Card>
+  <Card title="Authentication" icon="lock" href="/features/authentication">
+    Learn how role-based login works for admins and normal users
+  </Card>
+  <Card title="Product management" icon="box" href="/features/product-management">
+    Add, update, and delete products through the admin interface
+  </Card>
+  <Card title="Architecture overview" icon="sitemap" href="/architecture/mvc-overview">
+    See how the MVC layers interact from request to response
+  </Card>
+</CardGroup>
+
+## What's included
+
+The application ships with two distinct user roles and their corresponding interfaces:
+
+- **Admin panel** — manage products, categories, and customers at `/admin/`
+- **User storefront** — browse products, register, log in, and manage your profile at `/`
+
+<CardGroup cols={2}>
+  <Card title="Category management" icon="tags" href="/features/category-management">
+    Organize products into categories with full CRUD support
+  </Card>
+  <Card title="User management" icon="users" href="/features/user-management">
+    View registered customers and update profile information
+  </Card>
+  <Card title="IDE setup" icon="code" href="/configuration/ide-setup">
+    Configure IntelliJ IDEA or Eclipse to run the project correctly
+  </Card>
+  <Card title="Running locally" icon="play" href="/deployment/running-locally">
+    Step-by-step guide to running the Spring Boot application
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Spring Boot 2.6.4 |
+| Web | Spring MVC, JSP (JSTL) |
+| ORM | Spring Data JPA / Hibernate |
+| Security | Spring Security (BCrypt) |
+| Database | MySQL / MariaDB |
+| Build | Apache Maven |
+| Java | Java 11 |
+
+<Note>
+  This project is actively maintained. The shopping cart feature is currently under development. Some endpoints related to cart logic may be incomplete.
+</Note>

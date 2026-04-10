@@ -1,0 +1,140 @@
+---
+title: "Seed the database with base data"
+description: "Initialize the ecommjava database with basedata.sql: creates CATEGORY, CUSTOMER, and PRODUCT tables and inserts default categories and user accounts."
+---
+
+The `basedata.sql` script, located at `JtProject/basedata.sql`, creates the `ecommjava` database if it does not already exist, defines the three core tables (`CATEGORY`, `CUSTOMER`, and `PRODUCT`), and inserts a small set of default rows so the application is immediately usable after first launch. Run this script once against your MySQL or MariaDB server before starting the application for the first time.
+
+## Run the script
+
+Use the MySQL command-line client from the `JtProject` directory:
+
+```bash
+mysql -u root -p < basedata.sql
+```
+
+Replace `root` with whichever user has `CREATE DATABASE` and DDL privileges on your server.
+
+## Full script
+
+```sql
+# SQL configs
+SET SQL_MODE ='IGNORE_SPACE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
+
+# create database and use it
+CREATE DATABASE IF NOT EXISTS ecommjava;
+USE ecommjava;
+
+# create the category table
+CREATE TABLE IF NOT EXISTS CATEGORY(
+category_id int unique key not null auto_increment primary key,
+name        varchar(255) null
+);
+
+# insert default categories
+INSERT INTO CATEGORY(name) VALUES ('Fruits'),
+                                  ('Vegetables'),
+                                  ('Meat'),
+                                  ('Fish'),
+                                  ('Dairy'),
+                                  ('Bakery'),
+                                  ('Drinks'),
+                                  ('Sweets'),
+                                  ('Other');
+
+# create the customer table
+CREATE TABLE IF NOT EXISTS CUSTOMER(
+id       int unique key not null auto_increment primary key,
+address  varchar(255) null,
+email    varchar(255) null,
+password varchar(255) null,
+role     varchar(255) null,
+username varchar(255) null,
+UNIQUE (username)
+);
+
+# insert default customers
+INSERT INTO CUSTOMER(address, email, password, role, username) VALUES
+                                                                   ('123, Albany Street', 'admin@nyan.cat', '123', 'ROLE_ADMIN', 'admin'),
+                                                                   ('765, 5th Avenue', 'lisa@gmail.com', '765', 'ROLE_NORMAL', 'lisa');
+
+# create the product table
+CREATE TABLE IF NOT EXISTS PRODUCT(
+product_id  int unique key not null auto_increment primary key,
+description varchar(255) null,
+image       varchar(255) null,
+name        varchar(255) null,
+price       int null,
+quantity    int null,
+weight      int null,
+category_id int null,
+customer_id int null
+);
+
+# insert default products
+INSERT INTO PRODUCT(description, image, name, price, quantity, weight, category_id) VALUES
+                                                                                        ('Fresh and juicy', 'https://freepngimg.com/save/9557-apple-fruit-transparent/744x744', 'Apple', 3, 40, 76, 1),
+                                                                                        ('Woops! There goes the eggs...', 'https://www.nicepng.com/png/full/813-8132637_poiata-bunicii-cracked-egg.png', 'Cracked Eggs', 1, 90, 43, 9);
+
+
+# create indexes
+CREATE INDEX FK7u438kvwr308xcwr4wbx36uiw
+    ON PRODUCT (category_id);
+
+CREATE INDEX FKt23apo8r9s2hse1dkt95ig0w5
+    ON PRODUCT (customer_id);
+```
+
+## What the script creates
+
+### Database
+
+Creates `ecommjava` with `CREATE DATABASE IF NOT EXISTS`, so re-running the script on an existing installation is safe.
+
+### CATEGORY table
+
+Stores product categories. The script inserts 9 default rows:
+
+| `category_id` | `name` |
+|---|---|
+| 1 | Fruits |
+| 2 | Vegetables |
+| 3 | Meat |
+| 4 | Fish |
+| 5 | Dairy |
+| 6 | Bakery |
+| 7 | Drinks |
+| 8 | Sweets |
+| 9 | Other |
+
+### CUSTOMER table
+
+Stores registered users. The `role` column controls access: `ROLE_ADMIN` grants access to the admin dashboard; `ROLE_NORMAL` gives standard customer access. The script inserts two default accounts:
+
+| `username` | `password` (seed value) | `role` | `email` |
+|---|---|---|---|
+| `admin` | `123` | `ROLE_ADMIN` | `admin@nyan.cat` |
+| `lisa` | `765` | `ROLE_NORMAL` | `lisa@gmail.com` |
+
+<Warning>
+  The passwords in the seed script are stored as plaintext strings (`123` and `765`). Spring Security's `BCryptPasswordEncoder` encodes passwords at authentication time, so these values must match what is stored in the `password` column. If you change the passwords in the database directly, you must store a BCrypt hash, not the raw string. Before deploying to any shared or production environment, replace these default accounts with users whose passwords are strong and properly hashed.
+</Warning>
+
+### PRODUCT table
+
+Stores products with references to a `category_id` (foreign key to `CATEGORY`) and an optional `customer_id` (the seller). The script inserts two sample products:
+
+| `name` | `price` | `quantity` | `category_id` |
+|---|---|---|---|
+| Apple | 3 | 40 | 1 (Fruits) |
+| Cracked Eggs | 1 | 90 | 9 (Other) |
+
+Two indexes are also created on `PRODUCT` — one on `category_id` and one on `customer_id` — to speed up filtered queries.
+
+## Hibernate and schema management
+
+The application's `application.properties` sets `hibernate.hbm2ddl.auto=update`, which `HibernateConfiguration.java` reads via `@Value("${hibernate.hbm2ddl.auto}")` and passes to the `LocalSessionFactoryBean`. This means Hibernate will also attempt to create or update tables on startup based on the JPA entity classes. In practice this means:
+
+- If you start the application **without** running `basedata.sql` first, Hibernate will still create the tables — but the seed rows (categories, users, sample products) will be absent.
+- Running `basedata.sql` after Hibernate has already created the tables is safe because all `CREATE TABLE` statements use `IF NOT EXISTS`.
+- The recommended workflow is to run `basedata.sql` **before** the first application startup so that the seed data is present immediately.

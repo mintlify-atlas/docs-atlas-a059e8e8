@@ -1,0 +1,62 @@
+---
+title: "Managing products in the admin panel"
+description: "Create, update, and delete products via the admin panel at /admin/products. Covers all product fields, category assignment, and image URL handling."
+---
+
+Administrators manage the store's product catalogue from the `/admin/products` section of the admin panel. From here you can list all existing products, add new ones, edit their details, or remove them entirely. Each product belongs to a category, so make sure the relevant categories exist before adding products.
+
+## Viewing products
+
+`GET /admin/products` loads the full product list. If no products have been added yet, the page displays `"No products are available"` instead of an empty table.
+
+## Adding a product
+
+<Steps>
+  <Step title="Open the add-product form">
+    Navigate to `GET /admin/products/add`. The form pre-loads the list of existing categories so you can assign one immediately.
+  </Step>
+  <Step title="Fill in the product details">
+    Complete all fields in the form (see the field reference below).
+  </Step>
+  <Step title="Submit the form">
+    The form posts to `POST /admin/products/add`. On success you are redirected back to `/admin/products`.
+  </Step>
+</Steps>
+
+### Product fields
+
+| Field          | Form parameter   | Java type | Description                                      |
+|----------------|-----------------|-----------|--------------------------------------------------|
+| Name           | `name`          | `String`  | Display name shown to customers                  |
+| Category       | `categoryid`    | `int`     | ID of an existing category                       |
+| Price          | `price`         | `int`     | Price in whole units (e.g. cents or local currency) |
+| Weight         | `weight`        | `int`     | Weight in whole units (e.g. grams)               |
+| Quantity       | `quantity`      | `int`     | Stock quantity available                         |
+| Description    | `description`   | `String`  | Short description shown on the product page      |
+| Product image  | `productImage`  | `String`  | URL of the product image                         |
+
+<Note>
+  The product image is stored as a URL string — not a file upload. Supply a publicly accessible image URL (e.g. `https://example.com/images/apple.png`) in the `productImage` field.
+</Note>
+
+## Updating a product
+
+<Steps>
+  <Step title="Open the edit form">
+    Navigate to `GET /admin/products/update/{id}`, where `{id}` is the product's integer ID. The form is pre-populated with the product's current values and the full category list.
+  </Step>
+  <Step title="Edit the fields">
+    Update any combination of the fields listed in the table above.
+  </Step>
+  <Step title="Submit changes">
+    The form posts to `POST /admin/products/update/{id}`. On success you are redirected to `/admin/products`.
+  </Step>
+</Steps>
+
+## Deleting a product
+
+Send a `GET` request to `/admin/products/delete?id={id}`. The product is removed from the database and you are redirected to `/admin/products`.
+
+```
+GET /admin/products/delete?id=5
+```

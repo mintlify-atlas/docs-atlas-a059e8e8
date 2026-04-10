@@ -1,0 +1,151 @@
+---
+title: "Project structure and code organization"
+description: "Directory layout of E-Commerce Spring Boot: controllers, service classes, DAO layer, JPA entity models, and JSP view templates explained with a full tree."
+---
+
+The application follows a layered MVC architecture. Source code is organized under `JtProject/src/main/java/com/jtspringproject/JtSpringProject/`, with JSP view templates in `JtProject/src/main/webapp/views/`. Each directory represents a distinct responsibility, making it straightforward to locate and modify individual components.
+
+## Directory tree
+
+```text
+JtProject/
+└── src/
+    └── main/
+        ├── java/com/jtspringproject/JtSpringProject/
+        │   ├── controller/
+        │   │   ├── AdminController.java
+        │   │   ├── UserController.java
+        │   │   └── ErrorController.java
+        │   ├── models/
+        │   │   ├── User.java
+        │   │   ├── Product.java
+        │   │   ├── Category.java
+        │   │   ├── Cart.java
+        │   │   ├── CartProduct.java
+        │   │   └── CartProductId.java
+        │   ├── services/
+        │   │   ├── productService.java
+        │   │   ├── categoryService.java
+        │   │   ├── userService.java
+        │   │   └── cartService.java
+        │   ├── dao/
+        │   │   ├── productDao.java
+        │   │   ├── categoryDao.java
+        │   │   ├── userDao.java
+        │   │   ├── cartDao.java
+        │   │   └── cartProductDao.java
+        │   ├── repository/
+        │   │   └── CartProductRepository.java
+        │   ├── configuration/
+        │   │   └── SecurityConfiguration.java
+        │   ├── HibernateConfiguration.java
+        │   └── JtSpringProjectApplication.java
+        └── webapp/
+            └── views/
+                ├── index.jsp
+                ├── userLogin.jsp
+                ├── register.jsp
+                ├── adminHome.jsp
+                ├── adminlogin.jsp
+                ├── products.jsp
+                ├── productsAdd.jsp
+                ├── productsUpdate.jsp
+                ├── categories.jsp
+                ├── displayCustomers.jsp
+                ├── cartproduct.jsp
+                ├── updateProfile.jsp
+                ├── uproduct.jsp
+                └── 403.jsp
+```
+
+## Package layers
+
+### `controller/`
+
+Controllers receive HTTP requests, invoke the appropriate service methods, and return a view name or `ModelAndView` object populated with data for the JSP template to render.
+
+- **`AdminController.java`** — handles all routes under `/admin/`, including the dashboard, product CRUD, category management, and customer listing.
+- **`UserController.java`** — handles customer-facing routes: storefront browsing, cart operations, registration, login, and profile updates.
+- **`ErrorController.java`** — catches unhandled exceptions and renders an appropriate error view.
+
+### `models/`
+
+JPA entity classes that map directly to database tables managed by Hibernate.
+
+- **`User.java`** — maps to the `CUSTOMER` table; holds account credentials and profile details.
+- **`Product.java`** — maps to the `PRODUCT` table; stores name, price, quantity, image, and category reference.
+- **`Category.java`** — maps to the `CATEGORY` table; provides the category name used to group products.
+- **`Cart.java`** — represents a shopping cart associated with a user session.
+- **`CartProduct.java`** — join entity linking a cart to a product with a quantity; uses a composite key.
+- **`CartProductId.java`** — embeddable composite key class for `CartProduct`, composed of cart ID and product ID.
+
+### `services/`
+
+The service layer sits between the controllers and DAOs. It contains business logic and coordinates calls across multiple DAOs when necessary.
+
+- **`productService.java`** — product listing, creation, update, and deletion.
+- **`categoryService.java`** — category retrieval and management.
+- **`userService.java`** — user registration, lookup by username, and profile updates.
+- **`cartService.java`** — cart creation, item addition/removal, and quantity updates.
+
+### `dao/`
+
+Data access objects execute JPQL or native queries against the database via the `EntityManager`. Each DAO corresponds to one entity.
+
+- **`productDao.java`** — queries and persists `Product` entities.
+- **`categoryDao.java`** — queries and persists `Category` entities.
+- **`userDao.java`** — queries and persists `User` entities.
+- **`cartDao.java`** — queries and persists `Cart` entities.
+- **`cartProductDao.java`** — queries and persists `CartProduct` join records.
+
+### `repository/`
+
+Spring Data JPA repository interface for cases where the standard `CrudRepository` pattern is sufficient.
+
+- **`CartProductRepository.java`** — provides derived query methods for `CartProduct` lookup without hand-written JPQL.
+
+### `configuration/`
+
+- **`SecurityConfiguration.java`** — configures Spring Security: defines which URL patterns require authentication, sets up the login and logout endpoints, and encodes passwords.
+
+### `HibernateConfiguration.java`
+
+Wires the Hibernate `LocalSessionFactoryBean` and `HibernateTransactionManager` using the `db.*` properties from `application.properties`. This is the central place where the `DataSource`, Hibernate dialect, and `hbm2ddl.auto` strategy are assembled and handed to Spring.
+
+### `src/main/webapp/views/`
+
+JSP templates rendered by the Spring MVC view resolver. The resolver prepends `/views/` and appends `.jsp` to the logical view name returned by each controller method.
+
+| Template | Purpose |
+|----------|---------|
+| `index.jsp` | Storefront home page displaying product listings |
+| `userLogin.jsp` | Customer sign-in form |
+| `register.jsp` | New customer registration form |
+| `adminHome.jsp` | Admin dashboard landing page |
+| `adminlogin.jsp` | Admin sign-in form |
+| `products.jsp` | Admin product listing table |
+| `productsAdd.jsp` | Form to create a new product |
+| `productsUpdate.jsp` | Form to edit an existing product |
+| `categories.jsp` | Admin category listing and management |
+| `displayCustomers.jsp` | Admin customer listing table |
+| `cartproduct.jsp` | Customer shopping cart view |
+| `updateProfile.jsp` | Customer profile edit form |
+| `uproduct.jsp` | Customer-facing product detail view |
+| `403.jsp` | Access denied error page |
+
+## Layer overview
+
+<CardGroup cols={2}>
+  <Card title="Controller layer" icon="sitemap" href="/architecture/mvc-overview">
+    `AdminController`, `UserController`, and `ErrorController` map HTTP requests to service calls and bind model data to JSP views.
+  </Card>
+  <Card title="Model layer" icon="database" href="/architecture/data-layer">
+    JPA entities (`User`, `Product`, `Category`, `Cart`, `CartProduct`) define the schema and object-relational mappings managed by Hibernate.
+  </Card>
+  <Card title="Service layer" icon="gears" href="/architecture/mvc-overview">
+    `productService`, `categoryService`, `userService`, and `cartService` encapsulate business logic and coordinate DAO operations.
+  </Card>
+  <Card title="DAO layer" icon="table" href="/architecture/data-layer">
+    `productDao`, `categoryDao`, `userDao`, `cartDao`, and `cartProductDao` execute queries against the MySQL database via the Hibernate `EntityManager`.
+  </Card>
+</CardGroup>
